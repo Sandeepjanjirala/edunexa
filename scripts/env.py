@@ -7,6 +7,17 @@ import secrets
 import sys
 from pathlib import Path
 
+# Opt-in on creation only: never retune an existing installation or its credentials.
+SHARED_SMALL = {
+    "WEB_CONCURRENCY": "1",
+    "WEB_THREADS": "2",
+    "WORKER_CONCURRENCY": "1",
+    "POSTGRES_SHARED_BUFFERS": "64MB",
+    "POSTGRES_WORK_MEM": "2MB",
+    "POSTGRES_MAINTENANCE_WORK_MEM": "32MB",
+    "POSTGRES_MAX_CONNECTIONS": "40",
+}
+
 
 def read_env(path):
     values = {}
@@ -71,6 +82,12 @@ def validate(values):
         raise ValueError("PORT must be 1024..65535")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", values.get("COMPOSE_PROJECT_NAME", "edunexa")):
         raise ValueError("Invalid COMPOSE_PROJECT_NAME")
+    for key in ("WEB_CONCURRENCY", "WEB_THREADS", "WORKER_CONCURRENCY", "POSTGRES_MAX_CONNECTIONS"):
+        if key in values and not re.fullmatch(r"[1-9][0-9]*", values[key]):
+            raise ValueError(f"{key} must be a positive integer")
+    for key in ("POSTGRES_SHARED_BUFFERS", "POSTGRES_WORK_MEM", "POSTGRES_MAINTENANCE_WORK_MEM"):
+        if key in values and not re.fullmatch(r"[1-9][0-9]*(?:kB|MB|GB)", values[key]):
+            raise ValueError(f"{key} must be a positive PostgreSQL memory value, e.g. 64MB")
 
 
 def main():
@@ -80,6 +97,7 @@ def main():
     parser.add_argument("--domain", default="edunexa.sandeepwebsolutions.in")
     parser.add_argument("--port", default="8002")
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument("--profile", choices=("default", "shared-small"), default="default")
     args = parser.parse_args()
     if args.action == "init":
         template = Path(__file__).resolve().parents[1] / ".env.production.example"
@@ -92,6 +110,19 @@ def main():
             "POSTGRES_PASSWORD=\n", f"POSTGRES_PASSWORD={secrets.token_urlsafe(32)}\n"
         )
         text = text.replace("DEMO_MODE=0", f"DEMO_MODE={int(args.demo)}")
+        if args.profile == "shared-small":
+            text = text.replace(
+                "# Optimized for Ubuntu 22.04 LTS (1 vCPU, 4 GB RAM) with Host Nginx & Cloudflare",
+                "# Small shared Ubuntu host: measure combined load before production use",
+            ).replace(
+                "# Concurrency tuning for 1 vCPU / 4 GB RAM VPS",
+                "# Small shared host: one web worker with two threads; one Celery child",
+            )
+            for key, value in SHARED_SMALL.items():
+                if re.search(rf"^{key}=", text, flags=re.MULTILINE):
+                    text = re.sub(rf"^{key}=.*$", f"{key}={value}", text, flags=re.MULTILINE)
+                else:
+                    text += f"\n{key}={value}\n"
         # O_EXCL prevents both accidental overwrite and concurrent initialization races.
         fd = os.open(args.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", newline="\n") as stream:

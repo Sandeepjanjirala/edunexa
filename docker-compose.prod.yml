@@ -1,4 +1,6 @@
-# EduNexa Production Stack for Ubuntu 22.04 LTS (1 vCPU, 4 GB RAM) VPS
+# EduNexa host-Nginx stack for Ubuntu 22.04+ (including EC2 Ubuntu 24.04).
+# Fresh small shared hosts: scripts/env.py init --profile shared-small.
+# Limits are ceilings, not a guarantee that multiple apps fit in physical RAM.
 # Behind Host Nginx Reverse Proxy & Cloudflare (Full Strict)
 # Host Nginx owns ports 80 & 443; this stack exposes Django web only on 127.0.0.1:${PORT:-8002}.
 
@@ -36,7 +38,8 @@ services:
     ports:
       # Exposes ONLY to localhost on the host. Host Nginx proxies to this port.
       - "127.0.0.1:${PORT:-8002}:8000"
-    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${WEB_CONCURRENCY:-2} --timeout 60
+    # More than one thread selects Gunicorn's gthread worker; existing envs keep sync workers.
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${WEB_CONCURRENCY:-2} --threads ${WEB_THREADS:-1} --timeout 60
     healthcheck:
       test: ["CMD", "python", "deploy/healthcheck.py"]
       interval: 15s
@@ -68,6 +71,7 @@ services:
   beat:
     <<: *app
     # Exactly one scheduler instance for periodic jobs
+    scale: 1
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
     healthcheck:
       test: ["CMD", "python", "-c", "import os, sys; sys.exit(not os.path.exists('/tmp/celerybeat-schedule'))"]
@@ -84,6 +88,16 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-128MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-4MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-64MB}
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-100}
     environment:
       POSTGRES_DB: edunexa
       POSTGRES_USER: edunexa
@@ -124,3 +138,9 @@ volumes:
   postgres_data:
   media_data:
   redis_data:
+
+# Compose prefixes this bridge with the project name; never share Vaani's network.
+# Outbound connectivity is needed for SMTP and external APIs.
+networks:
+  default:
+    driver: bridge

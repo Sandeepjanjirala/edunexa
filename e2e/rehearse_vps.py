@@ -4,6 +4,7 @@ Run after building edunexa:reliability-test. Leaves test volumes for inspection;
 removes only this rehearsal's containers/network, without deleting volumes.
 """
 
+import json
 import os
 import secrets
 import subprocess
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    image = os.getenv("EDUNEXA_TEST_IMAGE", "edunexa:reliability-test")
     project = "edunexa-test-" + secrets.token_hex(4)
     folder = ROOT / ".deploy" / project
     folder.mkdir(parents=True)
@@ -26,7 +28,8 @@ def main():
             "scripts/env.py",
             "init",
             str(env_file),
-            "--demo",
+            "--profile",
+            "shared-small",
             "--port",
             "18092",
             "--domain",
@@ -36,12 +39,16 @@ def main():
         check=True,
     )
     with env_file.open("a") as stream:
-        stream.write("\nDEMO_SIZE=small\nEDUNEXA_IMAGE=edunexa:reliability-test\n")
+        stream.write(f"\nDEMO_SIZE=small\nEDUNEXA_IMAGE={image}\n")
+    # Fresh real-production settings first; no SMTP connection or external credentials.
+    env_file.write_text(
+        env_file.read_text().replace("EMAIL_HOST=\n", "EMAIL_HOST=smtp.example.invalid\n")
+    )
     env = os.environ.copy()
     env.update(
         EDUNEXA_ENV_FILE=str(env_file),
         COMPOSE_PROJECT_NAME=project,
-        EDUNEXA_IMAGE="edunexa:reliability-test",
+        EDUNEXA_IMAGE=image,
     )
     command = [
         "docker",
@@ -71,6 +78,15 @@ def main():
         manage("check", "--deploy", "--fail-level", "WARNING")
         manage("migrate", "--noinput")
         manage("migrate", "--noinput")
+        shell(
+            "from apps.accounts.models import User; "
+            "from apps.organization.models import Organization; "
+            "from django.conf import settings; "
+            "assert not settings.DEMO_MODE; assert not User.objects.exists(); "
+            "assert not Organization.objects.exists()"
+        )
+        # Demo is explicitly enabled only after verifying empty production initialization.
+        env_file.write_text(env_file.read_text().replace("DEMO_MODE=0", "DEMO_MODE=1"))
         manage("initialize_demo")
         shell(
             "from apps.accounts.models import User; User.objects.create_superuser('persistence-sentinel', 'sentinel@example.invalid', 'test-only')"
@@ -90,6 +106,30 @@ def main():
             "from pathlib import Path; Path('/app/media/sentinel').write_text('persistent')",
         )
         dc("up", "-d", "--no-deps", "--wait", "--wait-timeout", "180", "web", "worker", "beat")
+        # Inspect only required fields; never print Config.Env (credentials).
+        ids = dc("ps", "-q", capture_output=True, text=True).stdout.split()
+        for container_id in ids:
+            inspected = subprocess.run(
+                ["docker", "inspect", container_id], capture_output=True, text=True, check=True
+            )
+            container = json.loads(inspected.stdout)[0]
+            assert container["Config"]["Labels"]["com.docker.compose.project"] == project
+            assert list(container["NetworkSettings"]["Networks"]) == [f"{project}_default"]
+            bindings = container["HostConfig"]["PortBindings"] or {}
+            if container["Config"]["Labels"]["com.docker.compose.service"] == "web":
+                assert bindings == {"8000/tcp": [{"HostIp": "127.0.0.1", "HostPort": "18092"}]}
+            else:
+                assert not bindings
+            assert all(mount["Name"].startswith(project + "_") for mount in container["Mounts"])
+        assert len(dc("ps", "-q", "beat", capture_output=True, text=True).stdout.split()) == 1
+        stats = subprocess.run(
+            ["docker", "stats", "--no-stream", "--format", "{{json .}}", *ids],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        (folder / "stats.jsonl").write_text(stats.stdout)
+        print(stats.stdout)
         dc("exec", "-T", "web", "python", "manage.py", "check_jobs", "--timeout", "30")
         for path in ("/health/", "/static/css/base.css"):
             request = urllib.request.Request(
@@ -181,7 +221,7 @@ def main():
         dc("up", "-d", "--wait", "--wait-timeout", "180")
         dc("exec", "-T", "web", "python", "manage.py", "check_jobs", "--timeout", "30")
         print(
-            f"PASS: production migrations, repeat seed, HTTP/static, worker, restart, DB/media/Redis persistence and restore drill. Project: {project}"
+            f"PASS: empty production initialization, shared-small isolation, migrations, repeat seed, HTTP/static, worker, restart, DB/media/Redis persistence and restore drill. Project: {project}"
         )
     finally:
         dc("down")  # Deliberately retains volumes; never down -v.

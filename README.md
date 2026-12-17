@@ -69,6 +69,10 @@ and [vendored dependency versions](static/vendor/README.md).
 
 ## Deploy on the shared Ubuntu VPS
 
+For a **fresh AWS EC2 Ubuntu 24.04 installation alongside Vaani**, use the
+[AWS EC2 runbook](docs/AWS_EC2_DEPLOYMENT.md), including its shared 2 GiB capacity
+limits. It uses the same host-Nginx helpers and does not migrate the old VPS.
+
 For host Nginx, Cloudflare Full (strict), port 8002 and the existing Video Studio
 server, follow [the VPS runbook](docs/VPS_DEPLOYMENT.md). Keep the existing `.env`
 and Compose project when upgrading; do not replace production credentials.

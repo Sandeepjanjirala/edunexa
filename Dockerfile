@@ -8,12 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 WORKDIR /app
 COPY requirements/ ./requirements/
 RUN pip install -r requirements/prod.txt
-COPY . .
+RUN useradd --create-home appuser && chown appuser:appuser /app
+# Set ownership while copying: a later recursive chown duplicates source in a layer.
+COPY --chown=appuser:appuser . .
+USER appuser
 # Static files are collected into the image, so a container starts without writing them. The
 # build settings need no secrets (config/settings/build.py).
 RUN DJANGO_SETTINGS_MODULE=config.settings.build python manage.py collectstatic --noinput \
-    && useradd --create-home appuser && mkdir -p /app/media && chown -R appuser:appuser /app
-USER appuser
+    && mkdir -p /app/media
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=6s --start-period=30s --retries=3 \
     CMD ["python", "deploy/healthcheck.py"]

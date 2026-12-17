@@ -38,6 +38,7 @@ release
 [[ $(grep -c '^health$' "$CALLS") == 2 ]]
 [[ $(grep -c 'manage.py migrate --noinput' "$CALLS") == 2 ]]
 [[ $(grep -c '^backup$' "$CALLS") == 2 ]]
+[[ $(grep -c '^up .*--scale beat=1 web worker beat$' "$CALLS") == 2 ]]
 echo 'PASS: mocked DB/migration failure stops before application restart; repeated releases each back up and migrate once.'
 PORT=8002
 ss() { echo occupied; }

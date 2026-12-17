@@ -1,5 +1,9 @@
 # EduNexa on a shared Ubuntu VPS
 
+For a fresh Ubuntu 24.04 EC2 deployment alongside Vaani, see
+[AWS_EC2_DEPLOYMENT.md](AWS_EC2_DEPLOYMENT.md). It uses this same stack with an
+opt-in small-host environment profile; existing VPS environments keep their settings.
+
 This guide uses **docker-compose.prod.yml + scripts/**, host Nginx, Certbot and
 Cloudflare Full (strict). The separate `deploy/compose.production.yaml` and
 `deploy/backup.sh` belong to the alternative Caddy installation. Do not mix those
@@ -119,7 +123,7 @@ bash scripts/deploy.sh --local-only
 
 Without `.env`, `deploy.sh` creates a private template and stops so you can
 configure SMTP. It never overwrites an existing environment. `--local-only`
-explicitly skips public and origin HTTPS verification; it is not a production
+explicitly skips DNS preflight and public and origin HTTPS verification; it is not a production
 sign-off. Subsequent normal deployments use `bash scripts/deploy.sh`.
 
 For a **new, disposable demonstration database**, initialize instead with:

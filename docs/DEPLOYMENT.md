@@ -2,6 +2,10 @@
 
 EduNexa runs on one Linux server with Docker Compose: the app, a Celery worker and scheduler, PostgreSQL and Redis. There are two ways to put it online:
 
+For **fresh AWS EC2 with host Nginx alongside Vaani**, follow
+[AWS_EC2_DEPLOYMENT.md](AWS_EC2_DEPLOYMENT.md). Its resource assessment and commands
+apply to that shared host; the standalone Caddy commands below do not.
+
 - **On its own server**, with Caddy in front for HTTPS: everything is in [`deploy/`](../deploy/). This is the stack CI rehearses under production settings (`python e2e/rehearse_deploy.py`): HTTPS, the security headers, the API checks, a real browser for every role, and a backup and restore drill.
 - **Behind an nginx and Cloudflare already on the server**, next to other sites: [`docker-compose.prod.yml`](../docker-compose.prod.yml) at the repository root. This is how the demo instance runs. See [below](#behind-an-existing-nginx-and-cloudflare).
 

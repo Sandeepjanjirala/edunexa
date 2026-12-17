@@ -18,7 +18,7 @@ load_env() {
     python3 scripts/env.py validate "$ENV_FILE"
     while IFS= read -r -d '' assignment; do
         case ${assignment%%=*} in
-            COMPOSE_PROJECT_NAME|POSTGRES_PASSWORD|PORT|SITE_DOMAIN|SITE_URL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|DEMO_MODE|WEB_CONCURRENCY|WORKER_CONCURRENCY|BACKUP_RETENTION_DAYS|UPLOAD_LIMIT)
+            COMPOSE_PROJECT_NAME|POSTGRES_PASSWORD|PORT|SITE_DOMAIN|SITE_URL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|DEMO_MODE|WEB_CONCURRENCY|WEB_THREADS|WORKER_CONCURRENCY|POSTGRES_SHARED_BUFFERS|POSTGRES_WORK_MEM|POSTGRES_MAINTENANCE_WORK_MEM|POSTGRES_MAX_CONNECTIONS|BACKUP_RETENTION_DAYS|UPLOAD_LIMIT)
                 export "${assignment?}" ;;
         esac
     done < <(python3 scripts/env.py export "$ENV_FILE")
@@ -33,7 +33,7 @@ load_env() {
     printf '%s\n' "$COMPOSE_PROJECT_NAME" > "$STATE/project"
     if [[ -f "$STATE/image" ]]; then EDUNEXA_IMAGE=$(cat "$STATE/image"); export EDUNEXA_IMAGE; fi
 }
-dc() { docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" -f "$ROOT/docker-compose.prod.yml" "$@"; }
+dc() { COMPOSE_PARALLEL_LIMIT=1 docker compose --project-directory "$ROOT" --env-file "$ENV_FILE" -f "$ROOT/docker-compose.prod.yml" "$@"; }
 lock() { need flock; exec 9>"$STATE/operation.lock"; flock -n 9 || die 'Another deployment/backup/restore is running.'; }
 preflight() {
     [[ $(uname -s) == Linux ]] || die 'Run deployment scripts on Ubuntu 22.04 or newer.'
@@ -44,17 +44,31 @@ preflight() {
     docker info >/dev/null 2>&1 || die 'Docker is unavailable. Start Docker and grant this user Docker access.'
     dc version >/dev/null
     dc up --help | grep -q -- --wait-timeout || die 'Upgrade Docker Compose v2: --wait-timeout support is required.'
+    docker buildx version >/dev/null 2>&1 || die 'Docker Buildx is required to build the application image. Install the compatible plugin through host maintenance.'
     dc config --quiet 2>/dev/null || die 'Invalid Compose configuration; check required .env keys. Avoid printing resolved config (secrets).'
-    [[ $(df -Pk "$ROOT" | awk 'END {print $4}') -ge ${MIN_DISK_KB:-3145728} ]] || die 'Free at least 3 GiB of disk space before building.'
-    local available
-    available=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
-    [[ $available -ge ${MIN_RAM_KB:-524288} ]] || die 'Less than 512 MiB RAM available; free memory before building.'
-    [[ $available -ge 2097152 ]] || warn 'Less than 2 GiB available; monitor Video Studio and build-time memory.'
-    getent ahosts "$SITE_DOMAIN" >/dev/null || die "DNS does not resolve $SITE_DOMAIN. Create the Cloudflare DNS record."
-    log 'DNS resolves; proxied Cloudflare records cannot prove the origin IP. Verify the DNS dashboard manually.'
+    check_resources
+    check_dns
     check_port
     dc ps --status running --services
     log "Preflight passed for project $COMPOSE_PROJECT_NAME on loopback port $PORT. No host packages were changed."
+}
+check_resources() {
+    [[ ${MIN_DISK_KB:-3145728} =~ ^[0-9]+$ && ${MIN_DISK_KB:-3145728} -ge 3145728 ]] || die 'MIN_DISK_KB cannot lower the 3 GiB safety floor.'
+    [[ ${MIN_RAM_KB:-524288} =~ ^[0-9]+$ && ${MIN_RAM_KB:-524288} -ge 524288 ]] || die 'MIN_RAM_KB cannot lower the 512 MiB physical RAM safety floor.'
+    [[ $(df -Pk "$ROOT" | awk 'END {print $4}') -ge ${MIN_DISK_KB:-3145728} ]] || die 'Free at least 3 GiB of disk space before building.'
+    local available
+    # MemAvailable excludes swap; swap cannot satisfy this admission check.
+    available=$(awk '/MemAvailable:/ {print $2}' /proc/meminfo)
+    [[ $available -ge ${MIN_RAM_KB:-524288} ]] || die 'Less than 512 MiB RAM available; free memory before building.'
+    [[ $available -ge 2097152 ]] || warn 'Less than 2 GiB physical RAM available; monitor all cohosted apps and build memory. Swap is not capacity.'
+}
+check_dns() {
+    if [[ ${LOCAL_ONLY:-0} == 1 ]]; then
+        warn 'DNS preflight skipped for --local-only. Configure DNS and verify HTTPS before public use.'
+        return
+    fi
+    getent ahosts "$SITE_DOMAIN" >/dev/null || die "DNS does not resolve $SITE_DOMAIN. Create the Cloudflare DNS record."
+    log 'DNS resolves; proxied Cloudflare records cannot prove the origin IP. Verify the DNS dashboard manually.'
 }
 check_port() {
     local owner
@@ -119,7 +133,7 @@ release() {
         [[ $DEMO_MODE == 1 ]] || die 'Demo seeding requires DEMO_MODE=1.'
         dc run --rm -T --no-deps web python manage.py initialize_demo
     fi
-    dc up -d --no-deps --wait --wait-timeout 180 web worker beat
+    dc up -d --no-deps --wait --wait-timeout 180 --scale beat=1 web worker beat
     printf '%s\n' "$EDUNEXA_IMAGE" > "$STATE/image"
     health "${LOCAL_ONLY:-0}"
     git rev-parse HEAD > "$STATE/deployed-revision"
@@ -136,6 +150,11 @@ health() {
     for service in db redis web worker beat; do
         id=$(dc ps -q "$service")
         if [[ -z "$id" ]]; then warn "$service is not running"; failures=$((failures + 1)); continue; fi
+        if [[ "$id" == *$'\n'* ]]; then
+            warn "$service has multiple containers; this stack requires one per service (especially Beat)."
+            failures=$((failures + 1))
+            continue
+        fi
         status=$(docker inspect --format '{{.State.Health.Status}}' "$id")
         [[ $status == healthy ]] || { warn "$service health: $status"; failures=$((failures + 1)); }
         docker inspect --format '{{.Name}}: restarts={{.RestartCount}} OOM={{.State.OOMKilled}}' "$id"
