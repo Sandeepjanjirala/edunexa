@@ -152,7 +152,7 @@ def main():
             base = "http://127.0.0.1:" + port
             for page in pages:
                 page.goto(base + "/demo/")
-                page.get_by_role("button", name="Explore Teacher dashboard", exact=True).click()
+                page.get_by_role("button", name="Open dashboard for Teacher", exact=True).click()
                 assert page.url.endswith("/dashboard/")
             assert first.cookies() != second.cookies()
             assert first.request.post(base + "/demo/login/superadmin/").status == 403
@@ -171,7 +171,7 @@ def main():
             dc("exec", "-T", "web", "python", "manage.py", "reset_demo", "--size", "small")
             pages[0].goto(base + "/dashboard/")
             assert pages[0].url.endswith("/demo/") or "/accounts/login/" in pages[0].url
-            pages[0].get_by_role("button", name="Explore Student dashboard", exact=True).click()
+            pages[0].get_by_role("button", name="Open dashboard for Student", exact=True).click()
             assert pages[0].url.endswith("/dashboard/")
             browser.close()
         shell("from apps.demo.services import public_marker; assert public_marker()")

@@ -85,6 +85,22 @@ Do not add `-v` to `down` when you want to retain data. Do not point the normal
 local `.env` at the demo as a way to migrate data. No existing local records are
 copied into this showcase.
 
+### Connect the local school's demo button
+
+The app at `http://127.0.0.1:8000/` is the regular school app. Starting it does not
+start the separate demo. After the demo above is running, add this one setting to
+the school's local `.env` and restart `python manage.py runserver`:
+
+```dotenv
+PUBLIC_DEMO_URL=http://127.0.0.1:8003
+```
+
+Now **Explore Live Demo** on port 8000 redirects to the working role chooser on
+port 8003. Keep `PUBLIC_DEMO_ENABLED` off on the school app. HTTP demo links are
+accepted only for loopback addresses under `config.settings.dev`; production
+continues to require HTTPS and a separate hostname. If the link is not configured,
+visitors see a short unavailable message instead of inactive role cards.
+
 ## Sessions and permitted interactions
 
 All seven role cards use POST forms with CSRF tokens. No passwords are included

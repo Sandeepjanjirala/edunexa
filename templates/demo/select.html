@@ -1,10 +1,37 @@
-{% extends "public/base.html" %}{% load ui %}
+{% extends "public/base.html" %}
+{% load ui %}
+{% block public_navigation %}<a href="{% url 'home' %}">Home</a>{% endblock %}
 {% block public_content %}
-<section class="public-section demo-intro"><p class="eyebrow">THE EDUNEXA LIVE DEMO</p><h1>A school day.<br><em>Seven perspectives.</em></h1><p>Choose a role and explore its real dashboard with fictional school records.</p><p class="demo-explainer">No password needed. Shared records are read-only. Private previews are never saved.</p>
-{% if not public_demo %}<div class="alert" role="status">Live demo access has not been enabled on this site yet. These cards show the available perspectives. School users can <a href="{% url 'login' %}">sign in here</a>.</div>{% endif %}
+<section class="demo-picker" aria-labelledby="demo-heading">
+  {% if public_demo %}
+  <header class="demo-picker-heading">
+    <h1 id="demo-heading">Choose a demo role</h1>
+    <p>Select a role to open its dashboard. No password needed.</p>
+  </header>
+  <div class="demo-options">
+    {% for role in roles %}
+    <article class="demo-option">
+      <span class="feature-icon">{% icon role.icon %}</span>
+      <div>
+        <h2>{{ role.label }}</h2>
+        <p>{{ role.features }}</p>
+        <form method="post" action="{% url 'demo_login' role.slug %}">
+          {% csrf_token %}
+          <button class="btn btn-secondary" type="submit" aria-label="Open dashboard for {{ role.label }}">Open dashboard {% icon 'arrow-right' %}</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="demo-picker-note">Sample data only. Records are read-only. You can switch roles at any time.</p>
+  {% else %}
+  <div class="demo-unavailable">
+    <h1 id="demo-heading">Demo is not available yet</h1>
+    <p>Please try again later. School users can still sign in with their existing accounts.</p>
+    <a class="btn btn-primary" href="{% url 'login' %}">School sign in</a>
+    <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+  </div>
+  {% endif %}
 </section>
-<section class="public-section demo-role-grid" aria-label="Choose a demo role">
-{% for role in roles %}<article class="demo-role-card"><span class="feature-icon">{% icon role.icon %}</span><h2>{{ role.label }}</h2><p>{{ role.description }}</p><p class="role-features">{{ role.features }}</p>{% if public_demo %}<form method="post" action="{% url 'demo_login' role.slug %}">{% csrf_token %}<button class="btn btn-secondary btn-block" type="submit" aria-label="Explore {{ role.label }} dashboard">Explore Dashboard {% icon 'arrow-right' %}</button></form>{% else %}<p class="footnote">Demo access not enabled</p>{% endif %}</article>{% endfor %}
-</section>
-<p class="public-section demo-footnote">Demo sessions expire after a short visit. You can switch roles or exit at any time. School accounts and demo accounts are separate.</p>
 {% endblock %}
+{% block public_footer %}<footer class="demo-picker-footer">EduNexa &middot; School ERP</footer>{% endblock %}

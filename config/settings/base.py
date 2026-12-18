@@ -234,8 +234,13 @@ if PUBLIC_DEMO_ENABLED and os.getenv("DJANGO_SETTINGS_MODULE") not in {
     )
 if PUBLIC_DEMO_URL:
     demo_url = urlparse(PUBLIC_DEMO_URL)
+    local_demo_link = (
+        os.getenv("DJANGO_SETTINGS_MODULE") == "config.settings.dev"
+        and demo_url.scheme == "http"
+        and demo_url.hostname in {"localhost", "127.0.0.1", "::1"}
+    )
     if (
-        demo_url.scheme != "https"
+        (demo_url.scheme != "https" and not local_demo_link)
         or not demo_url.hostname
         or demo_url.username
         or demo_url.query
@@ -243,7 +248,8 @@ if PUBLIC_DEMO_URL:
         or demo_url.path
     ):
         raise ImproperlyConfigured(
-            "PUBLIC_DEMO_URL must be an HTTPS origin, without credentials or a path."
+            "PUBLIC_DEMO_URL must be an HTTPS origin, without credentials or a path. "
+            "Development also accepts loopback HTTP for the separate local demo."
         )
 if DEMO_MODE and RAZORPAY_KEY_ID:
     raise ImproperlyConfigured("Demo mode takes payments in the Sandbox only: remove RAZORPAY_*.")

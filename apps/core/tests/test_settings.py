@@ -92,6 +92,28 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("separate hostname", result.stderr)
 
+    def test_local_demo_link_is_limited_to_development_and_loopback(self):
+        cases = [
+            ("dev", "http://127.0.0.1:8003", True),
+            ("dev", "http://localhost:8003", True),
+            ("dev", "http://demo.example.com", False),
+            ("dev", "http://127.0.0.1:8003/demo/", False),
+            ("dev", "http://user:password@127.0.0.1:8003", False),
+            ("prod", "http://127.0.0.1:8003", False),
+            ("prod", "https://demo.example.com", True),
+        ]
+        for module, url, allowed in cases:
+            with self.subTest(module=module, url=url):
+                result = self.manage(
+                    "check",
+                    **self.production(
+                        DJANGO_SETTINGS_MODULE=f"config.settings.{module}", PUBLIC_DEMO_URL=url
+                    ),
+                )
+                self.assertEqual(result.returncode == 0, allowed, result.stderr)
+                if not allowed:
+                    self.assertIn("PUBLIC_DEMO_URL", result.stderr)
+
     def test_demo_mode_never_sends_email_and_takes_sandbox_payments_only(self):
         show = (
             "from django.conf import settings; "

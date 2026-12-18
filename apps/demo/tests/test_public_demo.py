@@ -47,7 +47,10 @@ class LandingTests(SchoolTestCase):
         DemoMarker.objects.create(public_instance=INSTANCE)
         for role in DEMO_LOGINS:
             self.assertEqual(self.client.post(reverse("demo_login", args=[role])).status_code, 404)
-        self.assertNotContains(self.client.get(reverse("demo_select")), "Explore Dashboard")
+        page = self.client.get(reverse("demo_select"))
+        self.assertContains(page, "Demo is not available yet")
+        self.assertNotContains(page, "Open dashboard")
+        self.assertNotContains(page, 'class="demo-option"')
 
     @override_settings(PUBLIC_DEMO_URL="https://demo.example.com")
     def test_demo_link_goes_to_separate_origin(self):
@@ -77,7 +80,7 @@ class PublicDemoTests(TransactionTestCase):
 
     def test_all_roles_and_dashboard_banners(self):
         page = self.client.get(reverse("demo_select"))
-        self.assertContains(page, "Explore Dashboard", count=7)
+        self.assertContains(page, ">Open dashboard ", count=7)
         for role, (label, _) in DEMO_LOGINS.items():
             with self.subTest(role=role):
                 self.assertRedirects(self.enter(role), reverse("dashboard"))
