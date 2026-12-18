@@ -7,6 +7,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 # Reviewed: these answer without signing in, and show no school data.
 PUBLIC = {
+    "",  # product landing page; never includes school records
+    "demo/",  # role descriptions or a link to the separately deployed demo
     "accounts/login/",
     # Django's password-reset flow: request, "check your email", the emailed link (an invalid
     # or expired token shows only "this link is invalid"), and done.

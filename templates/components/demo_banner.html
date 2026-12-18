@@ -1,5 +1,12 @@
 {% load ui %}
-{% if demo_mode %}
+{% if public_demo %}
+  <div class="demo-banner public-demo-banner" role="note">
+    <span><strong>Demo Mode · {{ user.get_role_display }}</strong><br>Fictional sample data. Browsing is read-only; previews are never saved.</span>
+    <a href="{% url 'demo_select' %}">Switch Demo Role</a>
+    <a href="{% url 'demo_simulate' %}">Try a preview</a>
+    <form action="{% url 'demo_exit' %}" method="post">{% csrf_token %}<button class="btn btn-secondary" type="submit">Exit Demo</button></form>
+  </div>
+{% elif demo_mode %}
   <div class="demo-banner" role="note">
     {% icon 'info' %}
     <span><strong>Demo.</strong> Synthetic data, reset every night. Emails are not sent; payments use a test Sandbox.</span>

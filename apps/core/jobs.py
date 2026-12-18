@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from django.conf import settings
 from django.db import transaction
 
 _paused = ContextVar("jobs_paused", default=False)
@@ -13,7 +14,7 @@ def run_after_commit(task, *args, **kwargs):
     back, and never starts before the rows it reads are visible to the worker. Arguments must
     be plain values (ids, not model instances), because they travel through Redis.
     """
-    if _paused.get():
+    if _paused.get() or settings.PUBLIC_DEMO_ENABLED:
         return
     transaction.on_commit(lambda: task.delay(*args, **kwargs))
 

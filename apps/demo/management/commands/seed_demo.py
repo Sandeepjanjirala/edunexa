@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.core.management.base import BaseCommand, CommandError
@@ -34,6 +35,7 @@ from apps.communication.models import Announcement
 from apps.communication.services import publish_announcement
 from apps.core.jobs import jobs_paused
 from apps.demo.models import DemoMarker
+from apps.demo.services import maintenance_lock
 from apps.exams.models import Exam
 from apps.exams.services import (
     DEFAULT_BANDS,
@@ -180,12 +182,25 @@ class Command(BaseCommand):
     def handle(self, *args, size, **options):
         if not (settings.DEBUG or settings.DEMO_MODE):
             raise CommandError("Demo seeding runs only in development or with DEMO_MODE=1.")
+        if settings.PUBLIC_DEMO_ENABLED:
+            maintenance_lock()
+            if any(
+                model.objects.exists()
+                for model in apps.get_models()
+                if model._meta.managed
+                and model._meta.label_lower not in {"auth.permission", "contenttypes.contenttype"}
+            ):
+                raise CommandError(
+                    "Public demo seeding requires an empty database; existing records were not changed."
+                )
         if User.objects.exists() or Branch.objects.exists():
             raise CommandError(
                 "Demo seeding requires an empty database. Existing records were not changed."
             )
-        # First, so even a seed that stops halfway leaves a database the demo reset may clear.
-        DemoMarker.objects.create()
+        # The marker and all synthetic records commit together, or all roll back.
+        DemoMarker.objects.create(
+            public_instance=settings.DEMO_INSTANCE_ID if settings.PUBLIC_DEMO_ENABLED else ""
+        )
         self.size = SIZES[size]
         self.rng = random.Random(2026)
         self.password = secrets.token_urlsafe(18)
@@ -230,6 +245,12 @@ class Command(BaseCommand):
             f"{Exam.objects.count()} exams, {Attendance.objects.count()} attendance records, "
             f"{Invoice.objects.count()} fee invoices, {Receipt.objects.count()} receipts."
         )
+        if settings.PUBLIC_DEMO_ENABLED:
+            User.objects.update(password=make_password(None))
+            self.stdout.write(
+                "Public demo ready. Password authentication is disabled for every sample account."
+            )
+            return
         self.stdout.write("Demo password for all accounts: " + self.password)
         self.stdout.write(
             "Logins: superadmin, admin.madhapur, principal.madhapur, teacher.madhapur, "

@@ -1,13 +1,18 @@
+import uuid
+
 from django.db import models
 
 
 class DemoMarker(models.Model):
-    """Written by seed_demo into the empty database it fills: proof, kept inside the database
-    itself, that every row here is synthetic. The demo reset refuses any database without it,
-    so it can never wipe a real school's data (a real database is never seeded, because
-    seeding requires an empty one)."""
+    """Identity written atomically with the synthetic seed into an empty database.
+
+    Reset requires this marker. Public instances additionally match their own UUID and
+    database name; deployments must never repurpose a synthetic database for real records.
+    """
 
     created_at = models.DateTimeField(auto_now_add=True)
+    public_instance = models.CharField(max_length=36, blank=True)
+    generation = models.UUIDField(default=uuid.uuid4, editable=False)
 
     def __str__(self):
         return f"Demo database, seeded {self.created_at:%Y-%m-%d %H:%M}"

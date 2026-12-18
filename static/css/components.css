@@ -1943,3 +1943,7 @@ details summary {
     display: none !important;
   }
 }
+.public-demo-banner { flex-wrap: wrap; gap: 12px; align-items: center; }
+.public-demo-banner > span { flex: 1 1 260px; }
+.public-demo-banner a { font-weight: 600; }
+.public-demo-banner form { margin: 0; }

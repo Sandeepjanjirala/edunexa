@@ -1,0 +1,40 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EduNexa connects student records, attendance, examinations and fees in one school workspace. Explore seven roles with fictional sample data.">
+  <title>{{ title }} · {{ brand.name }}</title>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/public.css' %}">
+  <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script defer src="{% static 'js/app.js' %}"></script>
+</head>
+<body class="public-site">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="public-header">
+    <a class="brand" href="{% url 'home' %}">{% include "components/logo_mark.html" %}<span class="brand-text">{{ brand.name }}<small>{{ brand.tagline }}</small></span></a>
+    <nav aria-label="Main navigation">
+      <a href="{% url 'home' %}#features">Features</a>
+      <a href="{% url 'demo_select' %}">Live demo</a>
+      <a href="{% url 'home' %}#security">Security</a>
+    </nav>
+    <div class="public-actions">
+      <button class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="false">{% icon 'moon' css='icon-moon' %}{% icon 'sun' css='icon-sun' %}</button>
+      {% if user.is_authenticated %}<a class="btn btn-secondary" href="{% url 'dashboard' %}">Dashboard</a>{% elif not public_demo %}<a class="btn btn-secondary" href="{% url 'login' %}">Sign In</a>{% endif %}
+    </div>
+  </header>
+  <main id="main">{% block public_content %}{% endblock %}</main>
+  <footer class="public-footer">
+    <a class="brand" href="{% url 'home' %}">{% include "components/logo_mark.html" %}<span>{{ brand.name }}<small>Learning, connected.</small></span></a>
+    <p>A thoughtful workspace for every school day.</p>
+    <nav aria-label="Footer"><a href="{% url 'demo_select' %}">Explore the demo</a><a href="https://github.com/Sandeepjanjirala/edunexa">Source on GitHub</a></nav>
+    <small>© {% now 'Y' %} EduNexa. Built with Django and PostgreSQL.</small>
+  </footer>
+</body>
+</html>

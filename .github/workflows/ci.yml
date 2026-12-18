@@ -176,6 +176,19 @@ jobs:
       - run: pip install pip-audit==2.9.0
       - run: pip-audit -r requirements/prod.txt -r requirements/dev.txt
 
+  public-demo:
+    name: Isolated public demo rehearsal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements/dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: docker build -t edunexa:demo .
+      - run: python e2e/rehearse_public_demo.py
+
   deploy-rehearsal:
     name: Production stack rehearsal (Caddy HTTPS, backup and restore)
     runs-on: ubuntu-latest

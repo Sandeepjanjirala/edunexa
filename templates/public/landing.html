@@ -1,0 +1,46 @@
+{% extends "public/base.html" %}{% load static ui %}
+{% block public_content %}
+<section class="public-hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="status-dot"></span> ONE CONNECTED SCHOOL COMMUNITY</p>
+    <h1 id="hero-title">A clearer view.<br>A better <em>school day.</em></h1>
+    <p class="hero-description">From the first attendance register to the final report card. Bring your students, classrooms and school branches together in one thoughtful workspace.</p>
+    <div class="hero-buttons"><a class="btn" href="{% url 'demo_select' %}">Explore Live Demo {% icon 'arrow-right' %}</a>{% if not public_demo %}<a class="btn btn-secondary" href="{% url 'login' %}">Sign In</a>{% endif %}</div>
+    <p class="hero-note">Seven perspectives. One school community.<br>Explore with fictional data, without a demo password.</p>
+  </div>
+  <div class="hero-visual">
+    <img class="hero-mountains" src="{% static 'img/alpine-sky.svg' %}" alt="" width="800" height="600">
+    <div class="workspace-preview">
+      <div class="preview-heading"><span class="preview-dots" aria-hidden="true">● ● ●</span><span>YOUR SCHOOL, IN FOCUS</span></div>
+      <div class="preview-title">Good morning, educator.<span>Everything you need for the day ahead.</span></div>
+      <div class="preview-cards"><div>{% icon 'users' %}<strong>Students</strong><span>Every learner connected</span></div><div>{% icon 'calendar-check' %}<strong>Attendance</strong><span>A clear daily picture</span></div></div>
+      <div class="preview-row"><span class="feature-icon">{% icon 'book' %}</span><div><strong>Learning in progress</strong><span>Classrooms, lessons and results</span></div>{% icon 'chevron-right' %}</div>
+      <div class="preview-row"><span class="feature-icon">{% icon 'credit-card' %}</span><div><strong>Fees, thoughtfully organized</strong><span>Invoices, collections and receipts</span></div>{% icon 'chevron-right' %}</div>
+      <small>Illustration of the workspace · Explore the live app below</small>
+    </div>
+    <div class="hero-caption">Less scattered information. More room to teach.</div>
+  </div>
+</section>
+<div class="public-strip"><span>Built around your school day</span><span>Students & families</span><span>Teachers & leaders</span><span>Accounts & administration</span></div>
+<section id="features" class="public-section">
+  <div class="section-intro"><p class="eyebrow">EVERYDAY WORK, CONNECTED</p><h2>The details matter.<br>Keep them together.</h2><p>Practical tools for the people who keep a school moving.</p></div>
+  <div class="feature-grid">
+    <article class="feature-card"><span class="feature-icon">{% icon 'users' %}</span><h3>Student management</h3><p>Admissions, class enrollment, guardian connections and student records in one place.</p></article>
+    <article class="feature-card"><span class="feature-icon">{% icon 'calendar-check' %}</span><h3>Attendance, day by day</h3><p>Class registers, leave requests and attendance trends that help you follow participation.</p></article>
+    <article class="feature-card"><span class="feature-icon">{% icon 'clipboard' %}</span><h3>Exams & marks</h3><p>Create examinations, enter marks and review published results and report cards.</p></article>
+    <article class="feature-card"><span class="feature-icon">{% icon 'credit-card' %}</span><h3>Fees with clarity</h3><p>Fee plans, invoices, concessions, collections and receipts. Online payment exploration uses a test sandbox.</p></article>
+    <article class="feature-card"><span class="feature-icon">{% icon 'grid' %}</span><h3>One group, many branches</h3><p>Branch administration with school group overviews and access scoped to each person's role.</p></article>
+    <article class="feature-card"><span class="feature-icon">{% icon 'bar-chart' %}</span><h3>Useful reports</h3><p>Explore dashboards, attendance trends, academic results and fee collection summaries.</p></article>
+  </div>
+</section>
+<section class="public-section role-story">
+  <div><p class="eyebrow">A WORKSPACE FOR EACH PERSPECTIVE</p><h2>The right information.<br>For the right person.</h2><p>Teachers can focus on their classes. Parents can follow their children. School leaders can see the wider picture.</p><a class="text-link" href="{% url 'demo_select' %}">Choose your demo role {% icon 'arrow-right' %}</a></div>
+  <div class="role-pills"><span>Super Admin</span><span>Branch Admin</span><span>Principal</span><span>Teacher</span><span>Accountant</span><span>Student</span><span>Parent</span></div>
+</section>
+<section id="security" class="public-section security-story">
+  <div><p class="eyebrow">BUILT WITH CARE</p><h2>School information<br>deserves clear boundaries.</h2><p>Role and branch permissions, protected sessions, login throttling and an activity trail are part of the application.</p></div>
+  <div class="security-points"><article><h3>Access with purpose</h3><p>Students see their own records. Parents see their linked children. Staff access follows their responsibilities.</p></article><article><h3>A separate space to explore</h3><p>The public demo uses fictional school records in its own environment. Browsing is read-only; previews never save changes.</p></article><article><h3>No registration required for the demo</h3><p>Choose a role to explore. Actual school accounts are issued by the school's administrator.</p></article></div>
+</section>
+<section class="public-section tech-section"><p class="eyebrow">THE ENGINEERING BEHIND THE EXPERIENCE</p><h2>Built on a practical, open stack.</h2><div class="tech-list"><span>Django</span><span>PostgreSQL</span><span>Redis</span><span>Celery</span><span>Docker</span><span>Nginx</span></div><p>Server-rendered pages, small interactions and a documented REST API.</p></section>
+<section class="public-cta"><p class="eyebrow">TAKE A LOOK AROUND</p><h2>See a school day from a new perspective.</h2><a class="btn" href="{% url 'demo_select' %}">Explore Live Demo {% icon 'arrow-right' %}</a><p>Fictional records. Real application screens.</p></section>
+{% endblock %}

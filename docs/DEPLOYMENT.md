@@ -95,7 +95,7 @@ All settings live in `deploy/.env`, which is ignored by Git; see [`env.productio
 | `LEAVER_GRACE_DAYS`, `LEAVER_FEES_GRACE_DAYS` | Parents' access after their children leave: 30 days, or 90 while fees are owed ([ADR 0013](adr/0013-leaving-and-access.md)) |
 | `WEB_CONCURRENCY`, `WORKER_CONCURRENCY` | Gunicorn and Celery processes (3 and 2 suit the server above) |
 | `GEMINI_API_KEY`, `ASSISTANT_MODEL`, `ASSISTANT_HOURLY_LIMIT` | Optional: the AI assistant is switched on only when `GEMINI_API_KEY` is set. Questions, and the records needed to answer them, are sent to Google ([ADR 0015](adr/0015-ai-assistant.md)) |
-| `DEMO_MODE`, `DEMO_SIZE` | The public demo only ([below](#the-public-demo)) |
+| `DEMO_MODE`, `DEMO_SIZE` | Private synthetic-data rehearsals; use the separate public demo configuration for visitors |
 
 ## Releasing a new version
 
@@ -157,20 +157,12 @@ Drop the kept database once you're sure. The rehearsal runs this whole drill and
 
 ## The public demo
 
-The demo is the same stack with `DEMO_MODE=1` in `deploy/.env` ([ADR 0014](adr/0014-demo-mode.md)):
-
-- one-click logins for every role;
-- a banner on every page;
-- no real emails, Sandbox payments only;
-- a nightly reset to fresh synthetic data.
-
-Seed it once after the first deploy:
-
-```sh
-docker compose -f compose.production.yaml run --rm web python manage.py seed_demo
-```
-
-Use a separate server or database from any real school. The reset refuses any database that `seed_demo` didn't create anyway.
+Follow [PUBLIC_DEMO.md](PUBLIC_DEMO.md). The public showcase uses `compose.demo.yaml`,
+a separate environment, PostgreSQL, Redis, media, network and secrets. It provides
+seven read-only role sessions and private unsaved previews; writes and integrations
+are blocked. Scheduled resets are off by default. `DEMO_MODE=1` alone does not enable
+public login. On a real-school instance, set only `PUBLIC_DEMO_URL` to link to the
+separate HTTPS demo hostname.
 
 ## Before admitting pilot users
 

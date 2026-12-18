@@ -1,3 +1,5 @@
+import logging
+
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.demo.services import NotADemoDatabase, reset_demo
@@ -15,4 +17,5 @@ class Command(BaseCommand):
         try:
             reset_demo(size, stdout=self.stdout)
         except NotADemoDatabase as refusal:
+            logging.getLogger(__name__).warning("Demo reset refused: %s", refusal)
             raise CommandError(str(refusal)) from refusal

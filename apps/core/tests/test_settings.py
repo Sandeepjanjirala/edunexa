@@ -19,6 +19,8 @@ PRODUCTION_VARIABLES = (
     "EMAIL_HOST",
     "DEMO_MODE",
     "RAZORPAY_KEY_ID",
+    "PUBLIC_DEMO_ENABLED",
+    "PUBLIC_DEMO_URL",
 )
 
 
@@ -79,6 +81,16 @@ class ProductionSettingsTests(SimpleTestCase):
     def test_passes_django_deployment_checklist(self):
         result = self.manage("check", "--deploy", "--fail-level", "WARNING", **self.production())
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_public_authentication_is_rejected_on_a_school_instance(self):
+        result = self.manage("check", **self.production(PUBLIC_DEMO_ENABLED="1", DEMO_MODE="1"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dedicated config.settings.demo", result.stderr)
+        result = self.manage(
+            "check", **self.production(PUBLIC_DEMO_URL="https://edunexa.example.com")
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("separate hostname", result.stderr)
 
     def test_demo_mode_never_sends_email_and_takes_sandbox_payments_only(self):
         show = (

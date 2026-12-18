@@ -135,7 +135,9 @@ bash scripts/deploy.sh --seed-demo --local-only
 
 Do not run initialization twice; if `.env` exists, review it manually. Seeding is
 opt-in, refuses existing school data, keeps an existing demo unchanged and never
-prints demo passwords. Use the demo role-login page. **The existing application
+prints demo passwords. This is a private deployment rehearsal; it does not enable
+public role logins. For visitor access use [the separate public demo](PUBLIC_DEMO.md).
+**The legacy private-demo application
 enables nightly resets in DEMO_MODE=1 for a database bearing its demo marker.**
 Never reuse a demo database for real school records. Real production starts with
 an empty database and an administrator created interactively:

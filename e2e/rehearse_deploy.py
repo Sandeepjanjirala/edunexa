@@ -31,7 +31,6 @@ import socket
 import ssl
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -41,7 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = ROOT / "deploy"
-PROJECT = "edunexa-rehearsal"
+PROJECT = "edunexa-rehearsal-" + secrets.token_hex(4)
 DOMAIN = "edunexa.localhost"
 SITE = f"https://{DOMAIN}"
 MAILPIT = "http://127.0.0.1:18025"
@@ -71,11 +70,13 @@ def step(title):
 class Stack:
     def __init__(self, env_file):
         self.env_file = env_file
+        # Relative forward-slash paths survive both Windows Docker and Git Bash.
+        env_argument = os.path.relpath(env_file, DEPLOY).replace(os.sep, "/")
         self.args = [
             "-p",
             PROJECT,
             "--env-file",
-            str(env_file),
+            env_argument,
             "-f",
             "compose.production.yaml",
             "-f",
@@ -83,7 +84,7 @@ class Stack:
         ]
         self.env = {
             **os.environ,
-            "EDUNEXA_ENV_FILE": str(env_file),
+            "EDUNEXA_ENV_FILE": env_argument,
             "COMPOSE_PROJECT_NAME": PROJECT,
         }
 
@@ -356,7 +357,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--keep", action="store_true", help="leave the stack running")
     options = parser.parse_args()
-    folder = tempfile.mkdtemp(prefix="edunexa-rehearsal-")
+    # Keep credentials/CA in the ignored workspace; OS temp cleaners must not remove
+    # an active rehearsal's environment halfway through its browser/restore checks.
+    folder = ROOT / ".deploy" / PROJECT
+    folder.mkdir(parents=True)
     stack = Stack(write_env(folder))
     started = time.monotonic()
     try:

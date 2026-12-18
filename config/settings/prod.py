@@ -30,3 +30,8 @@ require(
 )
 require(REDIS_URL, "REDIS_URL: background jobs and the shared cache")
 require(EMAIL_HOST or DEMO_MODE, "EMAIL_HOST: password resets and notices are sent by email")
+if PUBLIC_DEMO_URL:
+    require(
+        urlparse(PUBLIC_DEMO_URL).hostname != site.hostname,
+        "a separate hostname for PUBLIC_DEMO_URL",
+    )

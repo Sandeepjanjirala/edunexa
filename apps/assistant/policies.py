@@ -13,7 +13,10 @@ def can_use_assistant(user):
 def can_view_assistant(user):
     """Keep setup visible to system administrators when the provider isn't configured."""
     return (
-        user.is_authenticated and user.is_active and (user.system_admin or can_use_assistant(user))
+        not settings.PUBLIC_DEMO_ENABLED
+        and user.is_authenticated
+        and user.is_active
+        and (user.system_admin or can_use_assistant(user))
     )
 
 

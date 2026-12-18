@@ -6,6 +6,7 @@
     {% icon 'moon' css='icon-moon' %}{% icon 'sun' css='icon-sun' %}
   </button>
   <div class="auth-box">
+    <p class="footnote"><a href="{% url 'home' %}">← Back to Home</a></p>
     <p class="eyebrow">Welcome back</p>
     <h2>Sign in to {{ brand.name }}.</h2>
     <p>Use the account provided by your administrator.</p>
@@ -19,19 +20,6 @@
     </form>
     <p class="footnote"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
     <p class="footnote">Need an account? Contact your branch administrator.</p>
-    {% if demo_logins %}
-      <section class="demo-logins" aria-labelledby="demo-logins-title">
-        <h3 id="demo-logins-title">Try the demo as</h3>
-        <p>Synthetic data only, reset every night. No password needed.</p>
-        <div class="demo-login-grid">
-          {% for role, label in demo_logins %}
-            <form method="post" action="{% url 'demo_login' role %}">
-              {% csrf_token %}
-              <button class="btn btn-secondary btn-block" type="submit">{{ label }}</button>
-            </form>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
+    <section class="demo-logins"><h3>Here for a first look?</h3><p>School users sign in above. Visitors can explore fictional school data in the separate demo.</p><a class="btn btn-secondary btn-block" href="{% url 'demo_select' %}">Explore Live Demo {% icon 'arrow-right' %}</a></section>
   </div>
 {% endblock %}

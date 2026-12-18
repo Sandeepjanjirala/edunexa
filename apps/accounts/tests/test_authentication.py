@@ -10,7 +10,7 @@ class AuthenticationTests(SchoolTestCase):
 
     def test_login_required_for_all_portal_pages(self):
         for url in [
-            "/",
+            "/dashboard/",
             "/students/",
             "/attendance/",
             "/exams/",
@@ -68,7 +68,7 @@ class AuthenticationTests(SchoolTestCase):
         self.sign_in(self.teacher)
         self.teacher.is_active = False
         self.teacher.save()
-        self.assertEqual(self.client.get("/").status_code, 302)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_password_reset_sends_link_without_disclosing_unknown_account(self):
@@ -104,4 +104,4 @@ class AuthenticationTests(SchoolTestCase):
         self.teacher.refresh_from_db()
         self.assertFalse(self.teacher.must_change_password)
         self.assertTrue(self.teacher.check_password(new_password))
-        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)

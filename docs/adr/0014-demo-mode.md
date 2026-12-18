@@ -1,6 +1,10 @@
 # 14. Demo mode: a public showcase that can never touch real data
 
-**Status:** Accepted, November 2026 (Phase 6)
+**Status:** Superseded for public access, December 2026. See [ADR 0016](0016-public-showcase.md).
+
+The original decision below records the earlier private demo behavior. Public
+visitors now require a separate, explicitly enabled instance with read-only data.
+`DEMO_MODE=1` alone no longer grants role login.
 
 ## Context
 

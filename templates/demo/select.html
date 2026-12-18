@@ -1,0 +1,10 @@
+{% extends "public/base.html" %}{% load ui %}
+{% block public_content %}
+<section class="public-section demo-intro"><p class="eyebrow">THE EDUNEXA LIVE DEMO</p><h1>A school day.<br><em>Seven perspectives.</em></h1><p>Choose a role and explore its real dashboard with fictional school records.</p><p class="demo-explainer">No password needed. Shared records are read-only. Private previews are never saved.</p>
+{% if not public_demo %}<div class="alert" role="status">Live demo access has not been enabled on this site yet. These cards show the available perspectives. School users can <a href="{% url 'login' %}">sign in here</a>.</div>{% endif %}
+</section>
+<section class="public-section demo-role-grid" aria-label="Choose a demo role">
+{% for role in roles %}<article class="demo-role-card"><span class="feature-icon">{% icon role.icon %}</span><h2>{{ role.label }}</h2><p>{{ role.description }}</p><p class="role-features">{{ role.features }}</p>{% if public_demo %}<form method="post" action="{% url 'demo_login' role.slug %}">{% csrf_token %}<button class="btn btn-secondary btn-block" type="submit" aria-label="Explore {{ role.label }} dashboard">Explore Dashboard {% icon 'arrow-right' %}</button></form>{% else %}<p class="footnote">Demo access not enabled</p>{% endif %}</article>{% endfor %}
+</section>
+<p class="public-section demo-footnote">Demo sessions expire after a short visit. You can switch roles or exit at any time. School accounts and demo accounts are separate.</p>
+{% endblock %}

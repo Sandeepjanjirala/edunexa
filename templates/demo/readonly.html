@@ -1,0 +1,2 @@
+{% extends "public/base.html" %}
+{% block public_content %}<section class="public-section demo-intro"><p class="eyebrow">DEMO MODE</p><h1>Explore with confidence.</h1><p>This action is unavailable in the public demo so every visitor sees a clean sample school.</p><p>You can browse dashboards and records, filter reports, and try an unsaved attendance preview.</p><div class="hero-buttons"><a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a><a class="btn btn-secondary" href="{% url 'demo_simulate' %}">Try a preview</a></div></section>{% endblock %}

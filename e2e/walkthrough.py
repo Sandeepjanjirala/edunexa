@@ -63,7 +63,9 @@ response = visitor.post(
     reverse("login"), {"username": "principal.madhapur", "password": OLD_PASSWORD}
 )
 check(
-    "login page signs in", response.status_code == 302 and response.url == "/", response.status_code
+    "login page signs in",
+    response.status_code == 302 and response.url == "/dashboard/",
+    response.status_code,
 )
 check("health endpoint", visitor.get("/health/").status_code == 200)
 
@@ -219,7 +221,7 @@ check("new account forced to change password", newcomer.get("/").url == reverse(
 response = newcomer.post(reverse("password_change"), {"old_password": NEW_PASSWORD, "new_password1": NEW_PASSWORD + "x", "new_password2": NEW_PASSWORD + "x"})  # fmt: skip
 check(
     "password changed, dashboard opens",
-    response.status_code == 302 and newcomer.get("/").status_code == 200,
+    response.status_code == 302 and newcomer.get(reverse("dashboard")).status_code == 200,
 )
 mentor_user = User.objects.get(username="mentor.madhapur")
 response = admin.post(reverse("user_edit", args=[mentor_user.pk]), {"first_name": "Ravi", "last_name": "Kumar", "email": "ravi.updated@example.invalid"})  # fmt: skip

@@ -37,7 +37,7 @@ EduNexa runs the daily work of a school group: branches, classrooms and teachers
 - **Dashboards:** for each role, with attendance charts, students below 75% attendance, and what is waiting for you.
 - **Reports:** report-card PDFs, printable student reports, subject performance analysis, and CSV exports scoped to your access and protected against spreadsheet formula injection.
 - **Security:** login throttling, a forced password change on first sign-in, accounts switched off lose their sessions and tokens at once, a strict Content-Security-Policy (no inline scripts or styles), HSTS and secure cookies, and signed-in pages are never cached. See [SECURITY.md](docs/SECURITY.md).
-- **A public demo mode:** one-click logins for every role, a nightly reset to fresh synthetic data, no real emails and Sandbox payments only. The reset refuses any database the demo didn't create.
+- **A public showcase:** a responsive landing page and seven password-free demo roles on an isolated PostgreSQL instance. Visitors browse read-only sample records and try private, unsaved previews. See the [public demo guide](docs/PUBLIC_DEMO.md).
 - **Interface:** light and dark themes, responsive down to phone width, and keyboard and screen-reader friendly.
 - **REST API:** every feature under `/api/v1/` (password reset by email stays a web flow), with JWT sign-in, Swagger UI at `/api/docs/` and ReDoc at `/api/redoc/`. See [API.md](docs/API.md).
 
@@ -113,7 +113,7 @@ py -3.12 -m venv .venv
 .\run_server.bat                                 # or: .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Open **http://127.0.0.1:8000/** and sign in with the password that `seed_demo` printed. For a smaller dataset that seeds in seconds, use `seed_demo --size small`. To sign in with one click instead, as on the public demo, set `DEMO_MODE=1` in `.env` before starting the server.
+Open **http://127.0.0.1:8000/**, choose **Sign In**, and use the password that `seed_demo` printed. For a smaller dataset, use `seed_demo --size small`. For password-free visitor access, run the separate [public demo](docs/PUBLIC_DEMO.md); `DEMO_MODE=1` alone does not grant public login.
 
 Each day, start Docker Desktop and run `.un_server.bat`: it starts PostgreSQL if needed, checks the connection, applies migrations and starts Django. If PostgreSQL can't start, it stops with what to do; it never falls back to SQLite. To get the latest version, run `git pull`, then `.\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt`, then `run_server.bat`. Your `.env` and database are never in Git, so a pull doesn't touch them.
 
@@ -145,6 +145,21 @@ docker compose exec web python manage.py seed_demo
 
 Compose runs the full stack: PostgreSQL, Redis, the web app (gunicorn and WhiteNoise) on http://127.0.0.1:8000/, a Celery worker and scheduler, and Mailpit, which catches every email EduNexa sends so you can read them at http://127.0.0.1:8025/. It uses the same PostgreSQL database as `run_server.bat` (inside Docker, Django reaches it as `db`; from Windows, as `127.0.0.1`). When Django runs directly on Windows, background jobs run inside the request and emails print in the terminal. Data lives in this compose project's Docker volume `postgres_data` (named after the folder, e.g. `erp_postgres_data`): `docker compose stop` stops the stack and keeps it. **Never run `docker compose down -v`**: it deletes the database.
 
+### Public showcase, with isolated sample data
+
+The home page introduces EduNexa. School users choose **Sign In**. For password-free
+visitor access, start a separate demo in Docker (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe scripts/demo.py init --local
+docker compose --env-file .env.demo -f compose.demo.yaml up -d --build --wait --wait-timeout 240
+```
+
+Open **http://127.0.0.1:8003/**. This creates its own sample PostgreSQL database,
+Redis, media and expiring role sessions. Shared records are read-only; previews
+are never saved. See [PUBLIC_DEMO.md](docs/PUBLIC_DEMO.md) for Linux/HTTPS deployment,
+resource limits, maintenance and disabling access. Actual school data stays separate.
+
 ## Tests and code quality
 
 ```powershell
@@ -170,7 +185,7 @@ apps/
   attendance/    daily registers, leave requests, absence alerts
   exams/         exams, marks, result workflow, results notifications
   reports/       dashboards and charts, student report, report-card PDF, performance, activity log
-  demo/          seed_demo, demo mode: one-click logins and the nightly reset
+  demo/          public landing, isolated role sessions, sample seed and guarded reset
                  each domain app: selectors, policies, services, web views, api/, tests/ with factories
 config/          settings (base, dev, prod, test, build), URLs, API URLs, WSGI
 deploy/          production: Compose with Caddy HTTPS, env example, backup and restore scripts

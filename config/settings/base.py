@@ -124,6 +124,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.SecurityHeadersMiddleware",
+    "apps.demo.middleware.PublicDemoMiddleware",
     "apps.accounts.middleware.ForcePasswordChangeMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
@@ -215,11 +216,35 @@ if RAZORPAY_KEY_ID and not RAZORPAY_KEY_ID.startswith("rzp_test_"):
     )
 PAYMENT_GATEWAY = "razorpay" if RAZORPAY_KEY_ID else "sandbox"
 
-# Demo mode: a public showcase on synthetic data (docs/adr/0014-demo-mode.md). One-click role
-# logins and a banner; the data is reset every night; emails are never really sent; payments
-# use the Sandbox only. The reset also refuses any database seed_demo didn't create.
+# Private synthetic-data rehearsals retain the legacy demo safeguards. Public access
+# additionally requires a dedicated instance (docs/PUBLIC_DEMO.md); its reset is opt-in.
 DEMO_MODE = os.getenv("DEMO_MODE", "0") == "1"
 DEMO_SIZE = os.getenv("DEMO_SIZE", "full")
+PUBLIC_DEMO_ENABLED = os.getenv("PUBLIC_DEMO_ENABLED", "0") == "1"
+PUBLIC_DEMO_URL = os.getenv("PUBLIC_DEMO_URL", "").rstrip("/")
+DEMO_INSTANCE_ID = os.getenv("DEMO_INSTANCE_ID", "")
+DEMO_SESSION_SECONDS = int(os.getenv("DEMO_SESSION_SECONDS", "1800"))
+DEMO_RESET_HOURS = int(os.getenv("DEMO_RESET_HOURS", "0"))
+if PUBLIC_DEMO_ENABLED and os.getenv("DJANGO_SETTINGS_MODULE") not in {
+    "config.settings.demo",
+    "config.settings.demo_local",
+}:
+    raise ImproperlyConfigured(
+        "Public demo requires its dedicated config.settings.demo or demo_local instance."
+    )
+if PUBLIC_DEMO_URL:
+    demo_url = urlparse(PUBLIC_DEMO_URL)
+    if (
+        demo_url.scheme != "https"
+        or not demo_url.hostname
+        or demo_url.username
+        or demo_url.query
+        or demo_url.fragment
+        or demo_url.path
+    ):
+        raise ImproperlyConfigured(
+            "PUBLIC_DEMO_URL must be an HTTPS origin, without credentials or a path."
+        )
 if DEMO_MODE and RAZORPAY_KEY_ID:
     raise ImproperlyConfigured("Demo mode takes payments in the Sandbox only: remove RAZORPAY_*.")
 if DEMO_MODE:
@@ -227,6 +252,14 @@ if DEMO_MODE:
         "task": "apps.demo.tasks.reset_demo_nightly",
         "schedule": crontab(hour=3, minute=45),
     }
+if PUBLIC_DEMO_ENABLED:
+    # No routine school jobs or automatic destructive reset in a public showcase.
+    CELERY_BEAT_SCHEDULE = {}
+    if DEMO_RESET_HOURS:
+        CELERY_BEAT_SCHEDULE["reset-demo"] = {
+            "task": "apps.demo.tasks.reset_demo_nightly",
+            "schedule": timedelta(hours=DEMO_RESET_HOURS),
+        }
 
 # The AI assistant (docs/adr/0015-ai-assistant.md): a Gemini model answering questions from
 # read-only tools over the user's own records. Without a key the assistant is switched off.

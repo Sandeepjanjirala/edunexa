@@ -78,30 +78,27 @@ class ResetTests(TestCase):
         self.assertEqual(User.objects.count(), before)
         self.assertEqual(DemoMarker.objects.count(), 1)
 
-    def test_one_click_logins(self):
-        for role, username in (("teacher", "teacher.madhapur"), ("parent", "parent1.madhapur")):
+    def test_legacy_demo_mode_does_not_enable_public_logins(self):
+        for role in ("teacher", "parent"):
             with self.subTest(role=role):
                 response = self.client.post(reverse("demo_login", args=[role]))
-                self.assertRedirects(response, reverse("dashboard"))
-                self.assertEqual(
-                    int(self.client.session["_auth_user_id"]),
-                    User.objects.get(username=username).pk,
-                )
+                self.assertEqual(response.status_code, 404)
+                self.assertNotIn("_auth_user_id", self.client.session)
                 self.client.logout()
         self.assertEqual(self.client.get(reverse("demo_login", args=["teacher"])).status_code, 405)
         self.assertEqual(self.client.post(reverse("demo_login", args=["root"])).status_code, 404)
 
-    def test_a_switched_off_demo_account_explains_itself(self):
+    def test_a_switched_off_demo_account_cannot_sign_in(self):
         User.objects.filter(username="teacher.madhapur").update(is_active=False)
         response = self.client.post(reverse("demo_login", args=["teacher"]), follow=True)
-        self.assertContains(response, "comes back at the nightly reset")
+        self.assertEqual(response.status_code, 404)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_the_sign_in_page_and_banner(self):
         page = self.client.get(reverse("login"))
-        self.assertContains(page, "Try the demo as")
-        self.assertContains(page, reverse("demo_login", args=["accountant"]))
-        self.client.post(reverse("demo_login", args=["admin"]))
+        self.assertContains(page, "Explore Live Demo")
+        self.assertNotContains(page, reverse("demo_login", args=["accountant"]))
+        self.client.force_login(User.objects.get(username="admin.madhapur"))
         self.assertContains(
             self.client.get(reverse("dashboard")), "Synthetic data, reset every night"
         )

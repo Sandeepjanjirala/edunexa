@@ -22,7 +22,7 @@
       {% icon 'moon' css='icon-moon' %}{% icon 'sun' css='icon-sun' %}
     </button>
     {% include "partials/bell.html" %}
-    <a class="topbar-link" href="{% url 'password_change' %}">{% icon 'key' %}<span>Password</span></a>
+    {% if not public_demo %}<a class="topbar-link" href="{% url 'password_change' %}">{% icon 'key' %}<span>Password</span></a>{% endif %}
     <form action="{% url 'logout' %}" method="post">
       {% csrf_token %}
       <button class="topbar-link" type="submit">{% icon 'log-out' %}<span>Sign out</span></button>
