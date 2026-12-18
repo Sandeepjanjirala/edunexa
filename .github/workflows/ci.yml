@@ -118,6 +118,20 @@ jobs:
   browser:
     name: Browser tests (Playwright, Chromium)
     runs-on: ubuntu-latest
+    # PostgreSQL only: the browser tests' live server uses a test database on this service.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: edunexa
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: edunexa
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U edunexa -d edunexa"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://edunexa:ci-local-only@localhost:5432/edunexa?sslmode=disable
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -4,8 +4,18 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 SECRET_KEY = SECRET_KEY or "test-only-secret-key-never-used-by-a-real-environment"
-# SQLite in memory by default; CI sets DATABASE_URL to run the same tests on PostgreSQL.
-DATABASES = {"default": database_config(DATABASE_URL, default_sslmode="prefer")}
+# PostgreSQL only, as everywhere else. TEST_DATABASE_URL (or else DATABASE_URL) names the server;
+# Django's test runner then creates and drops its own "test_<name>" database there, so the named
+# database itself is never written to. The server must be this machine, or a Docker or CI service
+# name: tests never connect to a remote (production) server.
+TEST_DATABASE_HOSTS = {"localhost", "127.0.0.1", "::1", "db", "postgres"}
+_test_database_url = os.getenv("TEST_DATABASE_URL") or DATABASE_URL
+DATABASES = {"default": database_config(_test_database_url, default_sslmode="prefer")}
+if DATABASES["default"]["HOST"] not in TEST_DATABASE_HOSTS:
+    raise ImproperlyConfigured(
+        f"Tests refuse the database server {DATABASES['default']['HOST']!r}: use a local or "
+        "Docker PostgreSQL (TEST_DATABASE_URL), never a shared or production server."
+    )
 
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False

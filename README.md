@@ -101,21 +101,23 @@ divergent history and preserves the existing environment and database volumes.
 
 ## Run it on your computer
 
-You need **Git** and **Python 3.12**. These commands are for Windows PowerShell; on macOS or Linux use `python3.12` and `.venv/bin/python`.
+You need **Git**, **Python 3.12** and **Docker Desktop** (running). EduNexa uses **PostgreSQL only**, on every computer and server: locally, PostgreSQL runs in Docker and Django can run directly on Windows or in Docker too. These commands are for Windows PowerShell; on macOS or Linux use `python3.12` and `.venv/bin/python`.
 
 ```powershell
 git clone https://github.com/Sandeepjanjirala/edunexa.git
 cd edunexa
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt
-.\.venv\Scripts\python.exe setup_local.py        # creates .env and the local SQLite database
+.\.venv\Scripts\python.exe setup_local.py        # creates .env, starts PostgreSQL in Docker, migrates
 .\.venv\Scripts\python.exe manage.py seed_demo   # under a minute; prints the demo password
 .\run_server.bat                                 # or: .\.venv\Scripts\python.exe manage.py runserver
 ```
 
 Open **http://127.0.0.1:8000/** and sign in with the password that `seed_demo` printed. For a smaller dataset that seeds in seconds, use `seed_demo --size small`. To sign in with one click instead, as on the public demo, set `DEMO_MODE=1` in `.env` before starting the server.
 
-To get the latest version later, run `git pull`, then `.\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt` and `.\.venv\Scripts\python.exe manage.py migrate`. Your `.env` and database are never in Git, so a pull doesn't touch them.
+Each day, start Docker Desktop and run `.un_server.bat`: it starts PostgreSQL if needed, checks the connection, applies migrations and starts Django. If PostgreSQL can't start, it stops with what to do; it never falls back to SQLite. To get the latest version, run `git pull`, then `.\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt`, then `run_server.bat`. Your `.env` and database are never in Git, so a pull doesn't touch them.
+
+How `DATABASE_URL` works, viewing tables in pgAdmin or DBeaver, backups, troubleshooting, and moving data from an old `db.sqlite3`: **[docs/DATABASE.md](docs/DATABASE.md)**.
 
 The browser tests need Chromium once: `.\.venv\Scripts\python.exe -m playwright install chromium`. Without it they are skipped.
 
@@ -132,34 +134,27 @@ The browser tests need Chromium once: `.\.venv\Scripts\python.exe -m playwright 
 
 The demo school, *Greenfield Group of Schools*, is synthetic: 2 branches, 250 students and their parents, about three months of attendance, two terms of results, leave requests, announcements, and two terms of fee invoices with office and online payments (some overdue). Accounts use `example.invalid` email addresses. Seeding refuses to run outside development settings or on a database that already has data. To reset the demo password, run `manage.py changepassword superadmin`.
 
-### With Docker and PostgreSQL
+### Everything in Docker
 
-Install Docker Desktop, run `python setup_local.py` once to create `.env`, then:
+Run `python setup_local.py` once to create `.env`, then:
 
 ```powershell
 docker compose up --build -d
 docker compose exec web python manage.py seed_demo
 ```
 
-Compose runs the full stack: PostgreSQL, Redis, the web app (gunicorn and WhiteNoise) on http://127.0.0.1:8000/, a Celery worker and scheduler, and Mailpit, which catches every email EduNexa sends so you can read them at http://127.0.0.1:8025/. Without Docker, background jobs simply run inside the request and emails print in the terminal. Data lives in a Docker volume. `docker compose stop` stops it; removing the volume deletes the data.
+Compose runs the full stack: PostgreSQL, Redis, the web app (gunicorn and WhiteNoise) on http://127.0.0.1:8000/, a Celery worker and scheduler, and Mailpit, which catches every email EduNexa sends so you can read them at http://127.0.0.1:8025/. It uses the same PostgreSQL database as `run_server.bat` (inside Docker, Django reaches it as `db`; from Windows, as `127.0.0.1`). When Django runs directly on Windows, background jobs run inside the request and emails print in the terminal. Data lives in this compose project's Docker volume `postgres_data` (named after the folder, e.g. `erp_postgres_data`): `docker compose stop` stops the stack and keeps it. **Never run `docker compose down -v`**: it deletes the database.
 
 ## Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest                 # includes the browser tests; 6 concurrency tests skip on SQLite
+.\.venv\Scripts\python.exe -m pytest                 # all tests, on PostgreSQL (run setup_local.py first)
 .\.venv\Scripts\python.exe -m pytest --cov           # with a coverage report
 .\.venv\Scripts\ruff.exe check . ; .\.venv\Scripts\ruff.exe format --check .
 .\.venv\Scripts\pre-commit.exe install               # run ruff and file checks before each commit
 ```
 
-Run the full suite, including the concurrent-write tests, against a throwaway PostgreSQL:
-
-```powershell
-docker run -d --rm --name edunexa-test-pg -e POSTGRES_USER=edunexa -e POSTGRES_PASSWORD=test-only -e POSTGRES_DB=edunexa -p 127.0.0.1:55432:5432 postgres:17-alpine
-$env:DATABASE_URL = "postgresql://edunexa:test-only@127.0.0.1:55432/edunexa?sslmode=disable"
-.\.venv\Scripts\python.exe -m pytest
-docker stop edunexa-test-pg
-```
+Tests run on the same local PostgreSQL server, in their own `test_edunexa` database that Django creates and removes, so your data is never touched. To use another server, set `TEST_DATABASE_URL`; the tests refuse any server that isn't on this computer or a Docker/CI service, so they can never reach production.
 
 ## Project structure
 
@@ -205,6 +200,7 @@ Initial passwords must be shared privately, and everyone must change theirs at f
 - [REST API](docs/API.md): signing in, conventions, errors and every endpoint.
 - [Permissions](docs/PERMISSIONS.md): the full role-by-action access matrix.
 - [Data rules](docs/DATA_RULES.md): attendance, results, grading, fees, timetable, import and promotion rules.
+- [Database](docs/DATABASE.md): PostgreSQL locally and in Docker, `DATABASE_URL`, graphical tools, backups, troubleshooting, moving SQLite data.
 - [Deployment](docs/DEPLOYMENT.md): a Linux server with Docker Compose and HTTPS, releases, backups and restores, the public demo.
 - [Security](docs/SECURITY.md): what protects the data, and the pre-release review.
 - [End-to-end checks](e2e/README.md): the browser tests and rehearsals, and how to run them.

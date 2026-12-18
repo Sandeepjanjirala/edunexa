@@ -1,4 +1,5 @@
-"""Local development: debug pages, SQLite unless DATABASE_URL is set.
+"""Local development: debug pages, and PostgreSQL from DATABASE_URL (`python setup_local.py`
+starts a local PostgreSQL in Docker and writes it to .env; see docs/DATABASE.md).
 
 Emails print to the console, unless EMAIL_HOST names a mail catcher (Docker uses Mailpit).
 """

@@ -3,10 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import time
 from threading import Barrier
-from unittest import skipUnless
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, close_old_connections, connection, connections, transaction
+from django.db import IntegrityError, close_old_connections, connections, transaction
 from django.test import TransactionTestCase
 from django.urls import reverse
 
@@ -204,7 +203,6 @@ class TimetablePageTests(ApiTestCase):
         self.assertEqual(len(mine), 2)
 
 
-@skipUnless(connection.vendor == "postgresql", "Needs PostgreSQL row locks and real threads.")
 class TimetableRaceTests(TransactionTestCase):
     def setUp(self):
         SchoolTestCase.setUpTestData.__func__(type(self))

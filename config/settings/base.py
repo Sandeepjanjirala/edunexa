@@ -35,18 +35,31 @@ def env_list(name, default=""):
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
+DATABASE_HELP = (
+    "EduNexa runs on PostgreSQL only. For local development, run `python setup_local.py` "
+    "(it starts PostgreSQL in Docker and writes DATABASE_URL to .env); see docs/DATABASE.md."
+)
+
+
 def database_config(url, default_sslmode):
-    """PostgreSQL settings from a DATABASE_URL, or the local SQLite file when there is no URL."""
+    """Django's database settings from a PostgreSQL DATABASE_URL. There is no fallback: a
+    missing or non-PostgreSQL URL stops the app at startup with a message saying what to do."""
     if not url:
-        return {
-            "ENGINE": "django.db.backends.sqlite3",
-            # SQLITE_PATH points a rehearsal or a test at another file (a copy, never the original).
-            "NAME": Path(os.getenv("SQLITE_PATH") or BASE_DIR / "db.sqlite3"),
-            "OPTIONS": {"timeout": 20},
-        }
+        raise ImproperlyConfigured(f"DATABASE_URL is not set. {DATABASE_HELP}")
     parsed = urlparse(url)
+    if parsed.scheme.startswith("sqlite"):
+        raise ImproperlyConfigured(
+            "DATABASE_URL points at SQLite, which EduNexa no longer supports. To move an old "
+            "SQLite database's data into PostgreSQL, use scripts/sqlite_to_postgres.py. "
+            + DATABASE_HELP
+        )
     if parsed.scheme not in ("postgres", "postgresql"):
-        raise ImproperlyConfigured("DATABASE_URL must use PostgreSQL.")
+        raise ImproperlyConfigured(f"DATABASE_URL must use PostgreSQL. {DATABASE_HELP}")
+    if not parsed.hostname or not parsed.path.strip("/"):
+        raise ImproperlyConfigured(
+            "DATABASE_URL needs a host and a database name, as in "
+            "postgresql://USER:PASSWORD@HOST:PORT/DATABASE. " + DATABASE_HELP
+        )
     return {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": unquote(parsed.path[1:]),

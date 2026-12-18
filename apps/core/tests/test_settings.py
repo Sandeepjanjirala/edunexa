@@ -120,3 +120,102 @@ class LoggingTests(SimpleTestCase):
             _current.reset(token)
         self.assertEqual(record.request_id, "abc123")
         self.assertIn("[%(request_id)s]", settings.LOGGING["formatters"]["line"]["format"])
+
+
+class DatabaseSettingsTests(SimpleTestCase):
+    """PostgreSQL is the only database: there is no fallback to SQLite anywhere."""
+
+    def config(self, url, sslmode="prefer"):
+        from config.settings.base import database_config
+
+        return database_config(url, default_sslmode=sslmode)
+
+    def test_a_missing_database_url_says_what_to_do(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        with self.assertRaisesMessage(ImproperlyConfigured, "DATABASE_URL is not set"):
+            self.config("")
+
+    def test_sqlite_urls_are_refused(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        for url in ("sqlite:///db.sqlite3", "sqlite3:///tmp/x.sqlite3"):
+            with (
+                self.subTest(url=url),
+                self.assertRaisesMessage(ImproperlyConfigured, "scripts/sqlite_to_postgres.py"),
+            ):
+                self.config(url)
+
+    def test_other_engines_and_incomplete_urls_are_refused(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        for url, message in (
+            ("mysql://u:p@localhost/edunexa", "must use PostgreSQL"),
+            ("postgresql://u:p@localhost/", "needs a host and a database name"),
+            ("postgresql:///edunexa", "needs a host and a database name"),
+        ):
+            with self.subTest(url=url), self.assertRaisesMessage(ImproperlyConfigured, message):
+                self.config(url)
+
+    def test_a_postgresql_url_becomes_django_settings(self):
+        db = self.config("postgresql://edu:p%40ss%2Fw@127.0.0.1:5434/edunexa?sslmode=disable")
+        self.assertEqual(db["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(
+            (db["USER"], db["PASSWORD"], db["HOST"], db["PORT"], db["NAME"]),
+            ("edu", "p@ss/w", "127.0.0.1", 5434, "edunexa"),
+        )
+        self.assertEqual(db["OPTIONS"]["sslmode"], "disable")
+        self.assertEqual(self.config("postgres://u:p@db/edunexa")["PORT"], 5432)
+
+    def test_each_environment_keeps_its_own_ssl_default(self):
+        url = "postgresql://u:p@db.example.com/edunexa"
+        self.assertEqual(self.config(url, "require")["OPTIONS"]["sslmode"], "require")  # prod
+        self.assertEqual(self.config(url, "prefer")["OPTIONS"]["sslmode"], "prefer")  # dev, tests
+
+    def test_these_tests_run_on_postgresql(self):
+        from django.db import connection
+
+        self.assertEqual(connection.vendor, "postgresql")
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+
+    def run_settings(self, module, **env):
+        environment = {
+            key: value
+            for key, value in os.environ.items()
+            if key not in (*PRODUCTION_VARIABLES, "TEST_DATABASE_URL")
+        }
+        environment.update(
+            DJANGO_SETTINGS_MODULE=module,
+            DJANGO_ENV_FILE=str(settings.BASE_DIR / "no-such-file.env"),
+            DJANGO_SECRET_KEY=secrets.token_urlsafe(60),
+            **env,
+        )
+        return subprocess.run(
+            [sys.executable, "-c", "import django; django.setup()"],
+            cwd=settings.BASE_DIR,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    def test_development_and_test_settings_refuse_to_start_without_postgresql(self):
+        for module in ("config.settings.dev", "config.settings.test"):
+            with self.subTest(module=module):
+                missing = self.run_settings(module)
+                self.assertNotEqual(missing.returncode, 0)
+                self.assertIn("DATABASE_URL is not set", missing.stderr)
+                sqlite = self.run_settings(module, DATABASE_URL="sqlite:///db.sqlite3")
+                self.assertNotEqual(sqlite.returncode, 0)
+                self.assertIn("no longer supports", sqlite.stderr)
+
+    def test_tests_never_use_a_remote_database_server(self):
+        remote = self.run_settings(
+            "config.settings.test", TEST_DATABASE_URL="postgresql://u:p@db.example.com/edunexa"
+        )
+        self.assertNotEqual(remote.returncode, 0)
+        self.assertIn("Tests refuse the database server 'db.example.com'", remote.stderr)
+        local = self.run_settings(
+            "config.settings.test", TEST_DATABASE_URL="postgresql://u:p@127.0.0.1:5434/edunexa"
+        )
+        self.assertEqual(local.returncode, 0, local.stderr)

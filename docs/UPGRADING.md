@@ -15,7 +15,7 @@ The models' fields did not change, so the data moves with Django's own fixture t
 
    On Windows, `-X utf8` matters: without it, `dumpdata -o` writes in the system code page and characters such as "·" break the file.
 
-3. **Switch to the new code** and create an empty database (a new PostgreSQL database, or a new SQLite file), then build the schema:
+3. **Switch to the new code** and create an empty PostgreSQL database (`setup_local.py` makes one locally; see [DATABASE.md](DATABASE.md)), then build the schema:
 
    ```powershell
    python manage.py migrate

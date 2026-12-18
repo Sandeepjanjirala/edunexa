@@ -21,7 +21,7 @@ flowchart TB
     jobs --> models
     selectors --> models["models.py<br/>tables · database constraints · validation"]
     services --> models
-    models --> db[("PostgreSQL<br/>SQLite for quick local runs")]
+    models --> db[("PostgreSQL<br/>(the only database)")]
 ```
 
 ## Layers
@@ -115,9 +115,9 @@ Dashboard aggregates over every attendance row (the 30-day trend, students below
 | Module | Used by | Behaviour |
 |---|---|---|
 | `config/settings/base.py` | everything | Shared settings, secure by default |
-| `config/settings/dev.py` | `manage.py` (default) | Debug pages, SQLite unless `DATABASE_URL`, emails in the console |
+| `config/settings/dev.py` | `manage.py` (default) | Debug pages, PostgreSQL from `DATABASE_URL` (local Docker), emails in the console |
 | `config/settings/prod.py` | WSGI server and Docker image (default) | Refuses to start without a secret key and PostgreSQL |
-| `config/settings/test.py` | pytest | Fast password hashing, in-memory email, no `.env` needed |
+| `config/settings/test.py` | pytest | PostgreSQL on this computer or a CI service only, fast password hashing, in-memory email |
 
 ## Front end
 

@@ -9,7 +9,11 @@ deploy/backups/
 .venv/
 __pycache__/
 *.py[cod]
+# Databases, backups and dumps can hold personal data: never in Git.
 db.sqlite3*
+*.sqlite3
+*.dump
+/backups/
 staticfiles/
 demo-accounts.txt
 *.log

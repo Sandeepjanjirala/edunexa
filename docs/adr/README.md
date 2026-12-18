@@ -19,3 +19,4 @@ Short notes on the main technical choices: the context, the decision, and what i
 | [0013](0013-leaving-and-access.md) | Leaving school: records kept, sign-in ended, a limited grace period | Accepted |
 | [0014](0014-demo-mode.md) | Demo mode: a public showcase that can never touch real data | Accepted |
 | [0015](0015-ai-assistant.md) | An AI assistant (LangGraph, Gemini) that reads only through the user's own scope | Accepted |
+| [0016](0016-postgresql-only.md) | PostgreSQL is the only database, in every environment | Accepted |

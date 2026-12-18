@@ -7,7 +7,6 @@ Build a throwaway database with an older release, then migrate it with the curre
 Or check a copy of a real database (never the original: make the copy first):
 
     python e2e/rehearse_migrations.py check --database-url postgresql://.../copy_of_live
-    python e2e/rehearse_migrations.py check --sqlite path/to/copy.sqlite3
 
 Either way: snapshot every row, run `migrate` with the current code, snapshot again, and compare
 (e2e/db_compare.py). "build" checks out the old release in a temporary git worktree and seeds it
@@ -32,7 +31,7 @@ from db_snapshot import snapshot  # noqa: E402
 THROWAWAY_KEY = "rehearsal-only-key-never-deployed-0123456789-abcdefghijklmnopqrstuv"
 
 
-def env_for(database_url=None, sqlite=None):
+def env_for(database_url):
     env = {
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "config.settings.dev",
@@ -40,11 +39,7 @@ def env_for(database_url=None, sqlite=None):
         "REDIS_URL": "",
         "DEMO_MODE": "1",
     }
-    if database_url:
-        env["DATABASE_URL"] = database_url
-    if sqlite:
-        env["DATABASE_URL"] = ""
-        env["SQLITE_PATH"] = str(sqlite)
+    env["DATABASE_URL"] = database_url
     return env
 
 
@@ -94,10 +89,7 @@ def build(args):
 
 
 def check(args):
-    if args.sqlite:
-        target, env = f"sqlite:{args.sqlite}", env_for(sqlite=Path(args.sqlite).resolve())
-    else:
-        target, env = f"postgres:{args.database_url}", env_for(args.database_url)
+    target, env = f"postgres:{args.database_url}", env_for(args.database_url)
     ok, before, after = migrate_and_compare(target, env)
     report(args, ok, before, after)
 
@@ -121,9 +113,7 @@ def main():
     built.add_argument("--size", default="small", choices=["small", "full"])
     built.add_argument("--report")
     checked = commands.add_parser("check", help="migrate a copy of an existing database")
-    target = checked.add_mutually_exclusive_group(required=True)
-    target.add_argument("--database-url")
-    target.add_argument("--sqlite")
+    checked.add_argument("--database-url", required=True)
     checked.add_argument("--report")
     args = parser.parse_args()
     build(args) if args.command == "build" else check(args)

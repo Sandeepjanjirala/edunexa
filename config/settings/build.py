@@ -5,4 +5,9 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 SECRET_KEY = "build-only-not-a-secret-never-used-to-serve-requests"
-DATABASES = {"default": database_config("", default_sslmode="disable")}
+# collectstatic and `check` never open a database connection; this only satisfies Django.
+DATABASES = {
+    "default": database_config(
+        "postgresql://build:unused@build-time-no-database/unused", default_sslmode="disable"
+    )
+}

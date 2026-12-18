@@ -3,10 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
-from unittest import skipUnless
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import close_old_connections, connection, connections
+from django.db import close_old_connections, connections
 from django.test import TransactionTestCase
 from django.urls import reverse
 
@@ -156,7 +155,6 @@ class PromotionTests(ApiTestCase):
         self.assertEqual(self.client.get(api).status_code, 403)
 
 
-@skipUnless(connection.vendor == "postgresql", "Needs PostgreSQL row locks and real threads.")
 class PromotionRaceTests(TransactionTestCase):
     def setUp(self):
         SchoolTestCase.setUpTestData.__func__(type(self))

@@ -11,7 +11,7 @@ A single settings file switched behaviour on a `DEBUG` environment variable. A m
 Split the settings into `config/settings/`:
 
 - **`base.py`** holds the shared settings and is secure by default: HTTPS-only cookies, SSL redirect, HSTS.
-- **`dev.py`** turns on debug pages, uses SQLite unless `DATABASE_URL` is set, prints email to the console, and allows plain HTTP on localhost.
+- **`dev.py`** turns on debug pages, prints email to the console, and allows plain HTTP on localhost. (It originally used SQLite unless `DATABASE_URL` was set; since [ADR 0016](0016-postgresql-only.md) every environment requires PostgreSQL.)
 - **`prod.py`** refuses to start without `DJANGO_SECRET_KEY` and a PostgreSQL `DATABASE_URL`.
 - **`test.py`** uses fast password hashing and in-memory email, and needs no `.env`.
 

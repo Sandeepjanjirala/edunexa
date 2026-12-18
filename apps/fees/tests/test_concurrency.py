@@ -3,10 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
-from unittest import skipUnless
 
 from django.core.exceptions import ValidationError
-from django.db import close_old_connections, connection, connections
+from django.db import close_old_connections, connections
 from django.test import TransactionTestCase
 
 from apps.accounts.models import User
@@ -16,10 +15,6 @@ from apps.fees.services import issue_invoices, record_counter_payment, save_fee_
 from apps.fees.tests.base import TOTAL, TRANSPORT, TUITION
 
 
-@skipUnless(
-    connection.vendor == "postgresql",
-    "Requires PostgreSQL row locks; run the provided PostgreSQL CI job or Docker test command.",
-)
 class FeeConcurrencyTests(TransactionTestCase):
     def setUp(self):
         SchoolTestCase.setUpTestData.__func__(type(self))

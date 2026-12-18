@@ -7,10 +7,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
 from threading import Barrier
-from unittest import skipUnless
 
 from django.core.cache import cache
-from django.db import close_old_connections, connection, connections
+from django.db import close_old_connections, connections
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -185,10 +184,6 @@ class ApiTestCase(SchoolTestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
 
 
-@skipUnless(
-    connection.vendor == "postgresql",
-    "Requires PostgreSQL row locks; run the provided PostgreSQL CI job or Docker test command.",
-)
 class ConcurrentTestCase(TransactionTestCase):
     """Real threads and real transactions, so it needs PostgreSQL row locks."""
 

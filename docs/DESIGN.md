@@ -111,7 +111,7 @@ Roles stay a fixed list. Each permission is checked in three layers: the menu on
   └──────────────┬──────────────────────────┬──────────────────────┬─────────────┘
                  ▼                          ▼                      ▼
             PostgreSQL                 Redis (cache,         Celery worker + beat
-       (SQLite for quick runs)         task queue)      emails, PDFs, reminders, demo reset
+       (the only database)             task queue)      emails, PDFs, reminders, demo reset
 ```
 
 Rules the code follows:
@@ -299,7 +299,7 @@ Phase 2 built the API for every existing feature; the full list is in [API.md](A
 |---|---|---|
 | Framework | Python 3.12, Django 5.2 LTS | Long-term support until April 2028 |
 | API | Django REST Framework, SimpleJWT, drf-spectacular, django-filter | The standard Django API stack that job posts ask for |
-| Database | PostgreSQL 17 (SQLite for quick local runs) | Row locks and constraints, as in production |
+| Database | PostgreSQL 17, the only database in every environment ([ADR 0016](adr/0016-postgresql-only.md)) | Row locks and constraints, as in production |
 | Background jobs | Celery + Redis, scheduled jobs with Celery beat | Emails, PDFs, reminders, nightly demo reset |
 | Cache | Redis | Dashboard numbers |
 | Frontend | Django templates, HTMX, Chart.js, plain CSS with tokens | Interactive without a separate frontend app |
@@ -311,7 +311,7 @@ Phase 2 built the API for every existing feature; the full list is in [API.md](A
 | Running in production | Docker, Gunicorn, WhiteNoise, JSON logs with request IDs, optional Sentry, `/health/` endpoint | |
 
 **Running on your PC, two ways:**
-1. **Quick (no Docker):** `run_server.bat`. SQLite; background jobs run immediately inside the request; emails print in the terminal. Celery doesn't officially support Windows, so this mode doesn't need it.
+1. **Django on Windows:** `run_server.bat`. PostgreSQL runs in Docker; background jobs run immediately inside the request; emails print in the terminal. Celery doesn't officially support Windows, so this mode doesn't need it.
 2. **Full (Docker Desktop):** `docker compose up`. PostgreSQL, Redis, Celery worker and beat, and Mailpit: the same setup as production.
 
 ## 14. Roadmap

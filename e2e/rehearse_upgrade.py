@@ -56,6 +56,7 @@ def main():
             **os.environ,
             "DJANGO_SECRET_KEY": THROWAWAY_KEY,
             "DEBUG": "1",
+            # The old single-app release (its own code, not this one) ran on SQLite.
             "DATABASE_URL": "",
             "DJANGO_SETTINGS_MODULE": "config.settings",
         }
